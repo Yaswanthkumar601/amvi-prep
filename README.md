@@ -1,6 +1,6 @@
 # 🚗 APPSC AMVI Master Preparation & CBT Portal
 ### Andhra Pradesh Assistant Motor Vehicle Inspectors in A.P. Transport Subordinate Service
-**Official Examination Preparation Platform for Paper-I & Paper-II**
+**Preparation portal for Paper-I and Paper-II syllabus in APPSC Notification 36/2026**
 
 ---
 
@@ -18,39 +18,26 @@ It is architected to run immediately in your local environment, while also comin
 - **Role:** Assistant Motor Vehicle Inspector (Executive Cadre), A.P. Transport Subordinate Service.
 - **Pay Scale:** ₹48,440 – ₹1,37,220 (Revised Pay Scales RPS 2022).
 - **Educational Qualifications:** Degree in Mechanical / Automobile Engineering OR Diploma in Automobile Engineering (DAE) from State Board of Technical Education and Training (SBTET), AP.
-- **Driving License & HTV Experience:** Valid Driving License with Heavy Transport Vehicle (HTV/HMV) endorsement and 3+ years experience. Special concession for female candidates (LMV allowed, acquire HTV within 2 years).
-- **Physical Standards:** Male: Height ≥ 165 cm, Chest ≥ 86.3 cm (+5 cm expansion). Female: Height ≥ 157.5 cm. Visual acuity: 6/6 distant, 0.5 near, no colour blindness.
-- **Exam Pattern (CBRT):** 300 Questions, 300 Marks, 300 Minutes.
+- **Driving License & Experience:** Motor Driving License, at least 3 years' motor-vehicle driving experience (2 years may be accepted if 3-year candidates are unavailable), and Heavy Transport Vehicle endorsement. Women holding only an LMV license must obtain the HTV endorsement within 2 years of joining.
+- **Age:** 21–36 years as on 01/07/2026. Physical requirements, if any, are to be specified in the detailed notification.
+- **Exam Pattern (CBRT):** 300 Questions, 450 Marks, 300 Minutes.
   - **Paper-I:** General Studies & Mental Ability (150 Qs, 150 Marks, Degree Standard).
-  - **Paper-II:** Automobile / Mechanical Engineering (150 Qs, 150 Marks, Diploma Standard).
-  - **Negative Marking:** **1/3rd (0.33 marks)** deducted for every wrong answer.
+  - **Paper-II:** Automobile Engineering (150 Qs, 300 Marks, Diploma Standard).
+  - **Negative Marking:** One-third of the marks for each question (Paper-I: 1/3 mark; Paper-II: 2/3 mark).
+  - **CPT:** Separate 60-minute, 100-mark practical Office Automation test; qualifying marks are 30 for SC/ST/PBD, 35 for BC, and 40 for OC.
 
-### 2. 📚 Phase 1: Paper-I Syllabus (General Studies & Mental Ability)
-- Complete coverage of all 10 core units:
-  1. Events of National & International Importance
-  2. Current Affairs (International, National & Andhra Pradesh)
-  3. General Science & IT Applications (EV Batteries, BMS, Telematics)
-  4. Modern Indian & Andhra Pradesh History (Freedom Struggle, Potti Sreeramulu fast, 1953 Andhra State)
-  5. Indian Polity & Governance (Writs, 73rd/74th Amendments, e-Governance, VAHAN/SARATHI)
-  6. Indian & AP Economy (Socio-economic survey, logistics, ports)
-  7. Geography of India & AP (River Godavari/Krishna, Polavaram)
-  8. Disaster Management & Sustainable Mobility
-  9. Logical Reasoning, Analytical Ability & Data Interpretation
-  10. AP Reorganisation Act, 2014 (Section 90 Polavaram, River Boards, Asset Division)
-- **Interactive Checklist:** Mark completed topics; progress percentages are saved to your browser's local storage.
+### 2. 📚 Paper-I Syllabus (General Studies & Mental Ability)
+- Mirrors the notification's 10 syllabus areas: current events; science/technology/IT; history; geography; polity/governance; economy/planning; sustainable development/environment; disaster management and Remote Sensing/GIS; reasoning; data analysis/statistics.
+- **Interactive checklist:** Progress is saved locally in the browser. Each official area includes a video search and sample/dynamic topic quizzes. Search links return YouTube results; they are not individually vetted videos.
+- Each Paper-I topic has a 100-question bank: a fixed 50-question sample and a 50-question dynamic test drawn from the remaining bank, with missed questions prioritized for review.
 
-### 3. ⚙️ Phase 2: Paper-II Syllabus (Automobile & Mechanical Engineering)
-- Complete coverage of all 6 technical units (Diploma Standard):
-  1. Automotive Engines & Thermodynamics (Otto/Diesel cycles, CRDI, MPFI, BS-VI SCR/DEF/DPF)
-  2. Automotive Chassis, Transmission & Drivetrain (Clutches, Synchromesh balking ring, Differential, Axles)
-  3. Steering Geometry, Suspension & Brakes (Camber, Caster, KPI, Scrub Radius, Air Unloader Valves, ABS)
-  4. Automotive Electrical & Electronics (Lead-acid battery, Alternator, CAN bus, Sensors)
-  5. Motor Vehicles Act 1988, Amendments 2019 & CMVR (Fitness Form 38, Section 185 drunk driving, Section 194 overload)
-  6. Applied Mechanical Sciences, SOM & Workshop Technology (Bending, Torsion, Bernoulli)
+### 3. ⚙️ Paper-II Syllabus (Automobile Engineering)
+- Mirrors the notification's 23 listed topics, from thermodynamics and engine systems to emissions, tyres, materials, and instrumentation.
+- Motor Vehicles Act notes remain supplementary; the supplied brief does not list them as Paper-II syllabus topics.
+- Each Paper-II topic has a 100-question bank: a fixed 50-question sample and a 50-question dynamic test drawn from the remaining bank, with missed questions prioritized for review.
 
-### 4. 📑 Previous Model Papers & Trend Analysis
-- In-depth trend reviews of **2023, 2019, and 2012** APPSC AMVI papers.
-- Topic weightage blueprint highlighting high-yield recurring focus areas.
+### 4. 📑 Model Sets
+- The 2023-, 2019-, and 2012-style sets are practice material and are **not verified official APPSC papers**. Topic-wise weightages are not specified in the supplied brief notification.
 
 ### 5. ✍️ Model Exams Simulator (Computer Based Test - CBRT)
 - Real-world simulation matching the APPSC online exam screen:
@@ -68,12 +55,13 @@ It is architected to run immediately in your local environment, while also comin
 - Standard exam actions: *Save & Next*, *Clear Response*, *Mark for Review & Next*, *Previous*, and *Submit Exam*.
 
 ### 6. 📊 Exam Results & Dual-Language Explanations (English + Telugu)
-- **Automatic Scorecard:** Net Score, Correct (+1.00), Incorrect (-0.33), Unattempted (0), Accuracy %, Time Taken.
-- **Bilingual Solutions:** Every question features a comprehensive:
+- **Automatic Scorecard:** Paper-I questions score +1; Paper-II questions score +2; each wrong answer loses one-third of that question's marks.
+- **Bilingual Questions & Solutions:** A persistent header selector displays question stems and answer choices in English, Telugu, or both. Both languages are shown by default, including in score review. Telugu question text is machine-translated and bundled locally; the portal does not call a translation service at runtime. Verify technical terms against authoritative references. Every question also features a comprehensive:
   - 📘 **English Explanation** (Technical reasoning, equations, constitutional articles).
   - 📙 **తెలుగు వివరణ (Telugu Explanation)** (Natural, clear Telugu with correct terminology).
 - **Solution Filtering:** Filter by *All*, *Incorrect Only* (for high-yield mistake revision), *Correct*, or *Unattempted*.
-- **Language Toggle:** View Both (English + Telugu), English Only, or Telugu Only.
+- **Language Toggle:** Choose English + Telugu, English only, or Telugu only from the page header; the preference is saved locally.
+- **Topic-pool validation:** Run `npm run test:topic-pools` to check per-topic counts, coverage balance, bilingual content, and dynamic-set rotation.
 
 ### 7. 💡 High-Yield Formula Cheat Sheet & MVA Rules
 - Quick revision formulas for thermal efficiencies ($\eta_{otto}$, $\eta_{diesel}$), Brake Power, Simple Bending $(M/I = \sigma/y = E/R)$, Torsion $(T/J = \tau/r = G\theta/L)$, Steering Included Angle, and critical Motor Vehicles Act legal limits.
@@ -175,7 +163,11 @@ ap-break-ins-tool/
 │   ├── app.js              # UI controller, tab switching, events, solutions renderer
 │   ├── examEngine.js       # CBRT test engine, timer, palette state & scoring logic
 │   ├── questionBank.js     # Bilingual question bank with English & Telugu explanations
-│   └── syllabusData.js     # Official syllabus, exam overview, blueprints & formulas
+│   ├── syllabusData.js     # Shared app data and formula references
+│   ├── officialSyllabus.js # Notification 36/2026 syllabus and exam-pattern alignment
+│   ├── topicQuestionPoolsPaper1.js # 100 original questions for each Paper-I topic
+│   ├── topicQuestionPoolsPaper2.js # 100 original questions for each Paper-II topic
+│   └── questionTranslationsTe.js # Telugu translations for all questions and answer choices
 ├── k8s/
 │   ├── deployment.yaml     # Kubernetes Deployment (2 replicas, health checks)
 │   ├── service.yaml        # Kubernetes ClusterIP Service

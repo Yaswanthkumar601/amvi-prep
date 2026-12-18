@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderFormulaCards();
   initExamLauncher();
   initCbtControls();
+  initLanguageSelector();
   initResultsFilter();
 });
 
@@ -171,17 +172,28 @@ function renderSyllabusAccordions() {
 function createUnitHtml(unit, paperPrefix) {
   const topicsHtml = unit.topics.map((t, idx) => {
     const topicId = `${unit.id}-t${idx}`;
+    const topicTitle = typeof t === "string" ? t : t.title;
+    const paperNumber = paperPrefix === "p1" ? 1 : 2;
+    const examIds = registerTopicPractice(unit, t, idx, paperNumber);
+    const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topicTitle} APPSC AMVI`)}`;
     return `
-      <li style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
-        <input type="checkbox" class="topic-checkbox" data-topic-id="${topicId}" data-paper="${paperPrefix}" id="${topicId}" style="margin-top:4px; cursor:pointer; width:16px; height:16px;">
-        <label for="${topicId}" style="cursor:pointer; flex:1; font-size:0.92rem; color:#334155;">${t}</label>
+      <li class="syllabus-topic-row">
+        <div class="syllabus-topic-check">
+          <input type="checkbox" class="topic-checkbox" data-topic-id="${topicId}" data-paper="${paperPrefix}" id="${topicId}">
+          <label for="${topicId}">${topicTitle}</label>
+        </div>
+        <div class="topic-resource-links">
+          <a href="${videoUrl}" target="_blank" rel="noopener noreferrer">▶ Video search</a>
+          <button type="button" class="topic-practice-btn" onclick="launchExamDirect('${examIds.sample}')">Sample (50 Qs)</button>
+          <button type="button" class="topic-practice-btn topic-dynamic-btn" onclick="launchExamDirect('${examIds.dynamic}')">Dynamic (50 Qs)</button>
+        </div>
       </li>
     `;
   }).join("");
 
   // Retrieve matching In-Depth Study Material for this unit
   const docList = paperPrefix === "p1" ? AMVI_STUDY_MATERIAL.paper1 : AMVI_STUDY_MATERIAL.paper2;
-  const doc = docList ? docList.find(d => d.unitId === unit.id) : null;
+  const doc = docList ? docList.find(d => d.unitId === (unit.studyMaterialUnitId || unit.id)) : null;
 
   let inDepthDropdownHtml = "";
   if (doc) {
@@ -222,8 +234,6 @@ function createUnitHtml(unit, paperPrefix) {
     `;
   }
 
-  const unitExamId = `unit_${unit.id.replace(/-/g, '_')}`;
-
   return `
     <div class="unit-accordion">
       <div class="unit-header">
@@ -232,7 +242,7 @@ function createUnitHtml(unit, paperPrefix) {
           <span style="font-weight:600; color:#1e293b; font-size:1.02rem;">${unit.title}</span>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
-          <span class="unit-weightage-pill">⚖️ ${unit.weightage}</span>
+          <span class="unit-weightage-pill">📍 ${unit.weightage}</span>
           <span style="font-size:0.85rem; color:var(--text-secondary);">▼</span>
         </div>
       </div>
@@ -246,27 +256,103 @@ function createUnitHtml(unit, paperPrefix) {
 
         ${inDepthDropdownHtml}
 
-        <div style="margin-top:16px; padding-top:14px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <span style="font-size:0.84rem; color:var(--text-secondary);">
-            Mastered this unit? Test your knowledge with a focused mock test:
-          </span>
-          <button class="btn-primary" onclick="launchExamDirect('${unitExamId}')" style="padding:8px 18px; font-size:0.88rem; display:inline-flex; align-items:center; gap:6px;">
-            🎯 Practice ${unit.id.toUpperCase()} Mock Test Now ➡️
-          </button>
-        </div>
       </div>
     </div>
   `;
 }
 
+function registerTopicPractice(unit, topic, topicIndex, paper) {
+  const topicTitle = typeof topic === "string" ? topic : topic.title;
+  const poolKey = `${unit.id}-t${topicIndex}`;
+  const baseId = `topic_${unit.id.replace(/-/g, "_")}_${topicIndex}`;
+  const sampleId = `${baseId}_sample`;
+  const dynamicId = `${baseId}_dynamic`;
+  const marksPerQuestion = paper === 2 ? 2 : 1;
+  const questionIdPrefix = `${baseId}_q`;
+  const authoredPool = globalThis.AMVI_TOPIC_QUESTION_POOLS &&
+    globalThis.AMVI_TOPIC_QUESTION_POOLS[poolKey];
+
+  if (!Array.isArray(authoredPool) || authoredPool.length !== 100) {
+    throw new Error(`Expected exactly 100 authored questions for ${poolKey}.`);
+  }
+
+  let topicQuestions = QUESTION_BANK.filter(q => q.topicPoolKey === poolKey);
+  if (topicQuestions.length === 0) {
+    topicQuestions = authoredPool.map((question, index) => {
+      const questionId = `${questionIdPrefix}${String(index + 1).padStart(3, "0")}`;
+      const translation = globalThis.AMVI_QUESTION_TRANSLATIONS_TE &&
+        globalThis.AMVI_QUESTION_TRANSLATIONS_TE[questionId];
+      if (!translation || !translation.question || !Array.isArray(translation.options) ||
+        translation.options.length !== question.options.length) {
+        throw new Error(`Missing Telugu question or answer translations for ${questionId}.`);
+      }
+      return {
+        ...question,
+        id: questionId,
+        questionTe: translation.question,
+        optionsTe: translation.options,
+        paper,
+        unit: unit.id.replace(/-/g, "_"),
+        topic: topicTitle,
+        topicPoolKey: poolKey
+      };
+    });
+    QUESTION_BANK.push(...topicQuestions);
+  } else if (topicQuestions.length !== 100) {
+    throw new Error(`Expected 100 loaded questions for ${poolKey}; found ${topicQuestions.length}.`);
+  }
+
+  const questionIds = topicQuestions.map(q => q.id);
+  const sampleQuestionIds = questionIds.slice(0, 50);
+
+  if (!EXAM_CONFIGS.some(config => config.id === sampleId)) {
+    EXAM_CONFIGS.push({
+      id: sampleId,
+      title: `Sample: ${topicTitle}`,
+      badge: "Topic sample (50 Qs)",
+      paper,
+      standard: paper === 1 ? "Degree Standard" : "Diploma Standard",
+      durationMinutes: 50,
+      totalQuestions: 50,
+      totalMarks: 50 * marksPerQuestion,
+      marksPerQuestion,
+      negativeMark: marksPerQuestion / 3,
+      description: "Fixed 50-question sample covering this syllabus topic. The topic has a 100-question bank.",
+      questionIds: sampleQuestionIds
+    });
+  }
+
+  if (!EXAM_CONFIGS.some(config => config.id === dynamicId)) {
+    EXAM_CONFIGS.push({
+      id: dynamicId,
+      title: `Dynamic: ${topicTitle}`,
+      badge: "Dynamic topic practice (50 Qs)",
+      paper,
+      standard: paper === 1 ? "Degree Standard" : "Diploma Standard",
+      durationMinutes: 50,
+      totalQuestions: 50,
+      totalMarks: 50 * marksPerQuestion,
+      marksPerQuestion,
+      negativeMark: marksPerQuestion / 3,
+      description: "Randomized 50-question test from the 100-question topic bank. It starts with questions outside the sample set and changes the set on later attempts; missed questions may return for review.",
+      questionIds,
+      sampleQuestionIds,
+      isTopicDynamic: true,
+      isDynamicUnattempted: true
+    });
+  }
+
+  return { sample: sampleId, dynamic: dynamicId };
+}
+
 function saveTopicState(topicId, isChecked) {
-  const saved = JSON.parse(localStorage.getItem("appsc_amvi_syllabus_checked") || "{}");
+  const saved = JSON.parse(localStorage.getItem("appsc_amvi_syllabus_checked_v2") || "{}");
   saved[topicId] = isChecked;
-  localStorage.setItem("appsc_amvi_syllabus_checked", JSON.stringify(saved));
+  localStorage.setItem("appsc_amvi_syllabus_checked_v2", JSON.stringify(saved));
 }
 
 function loadSavedTopics() {
-  const saved = JSON.parse(localStorage.getItem("appsc_amvi_syllabus_checked") || "{}");
+  const saved = JSON.parse(localStorage.getItem("appsc_amvi_syllabus_checked_v2") || "{}");
   document.querySelectorAll(".topic-checkbox").forEach(chk => {
     if (saved[chk.dataset.topicId]) {
       chk.checked = true;
@@ -298,17 +384,12 @@ function renderPreviousPapers() {
       <div class="card" style="border-top:4px solid var(--primary); display:flex; flex-direction:column; justify-content:space-between;">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span style="background:var(--primary); color:#fff; font-size:0.8rem; font-weight:700; padding:3px 10px; border-radius:12px;">${paper.year} Official Paper</span>
+            <span style="background:var(--primary); color:#fff; font-size:0.8rem; font-weight:700; padding:3px 10px; border-radius:12px;">${paper.year}-style model set • not verified official</span>
             <small style="color:var(--text-secondary);">${paper.examDate}</small>
           </div>
           <h3 style="font-size:1.1rem; color:var(--primary-dark); margin-bottom:8px;">${paper.title}</h3>
-          <div style="background:#f8fafc; padding:10px; border-radius:var(--radius-sm); font-size:0.85rem; margin-bottom:12px;">
-            <div>Paper-1 Degree Std Avg: <strong>${paper.paper1MarksAvg}</strong></div>
-            <div>Paper-2 Diploma Std Avg: <strong>${paper.paper2MarksAvg}</strong></div>
-          </div>
-          <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">${paper.analysis}</p>
           <div style="margin-bottom:16px;">
-            <strong style="font-size:0.8rem; text-transform:uppercase; color:var(--text-secondary);">High-Frequency Focus Areas:</strong>
+            <strong style="font-size:0.8rem; text-transform:uppercase; color:var(--text-secondary);">Included practice topics:</strong>
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
               ${paper.keyTopics.map(t => `<span style="background:#e0e7ff; color:#3730a3; font-size:0.75rem; font-weight:600; padding:2px 8px; border-radius:10px;">${t}</span>`).join("")}
             </div>
@@ -317,10 +398,10 @@ function renderPreviousPapers() {
 
         <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
           <button class="btn-primary" onclick="launchExamDirect('${p1Id}')" style="width:100%; justify-content:center; padding:10px; font-size:0.88rem;">
-            🚀 Practice ${paper.year} Paper-I (GS & Mental Ability — 150 Qs • 150 Marks • 150 Mins)
+            🚀 Practice ${paper.year}-style Paper-I model set
           </button>
           <button class="btn-primary" onclick="launchExamDirect('${p2Id}')" style="width:100%; justify-content:center; padding:10px; font-size:0.88rem; background:var(--secondary); border-color:var(--secondary);">
-            ⚙️ Practice ${paper.year} Paper-II (Auto & Mech Engg — 150 Qs • 150 Marks • 150 Mins)
+            ⚙️ Practice ${paper.year}-style Paper-II model set
           </button>
         </div>
       </div>
@@ -379,9 +460,9 @@ function renderExamCards() {
   } else if (currentExamFilter === "prev") {
     filteredExams = EXAM_CONFIGS.filter(e => e.id.startsWith("prev_"));
   } else if (currentExamFilter === "units") {
-    filteredExams = EXAM_CONFIGS.filter(e => e.id.startsWith("unit_"));
+    filteredExams = EXAM_CONFIGS.filter(e => e.id.startsWith("topic_"));
   } else {
-    filteredExams = EXAM_CONFIGS;
+    filteredExams = EXAM_CONFIGS.filter(e => !e.id.startsWith("unit_"));
   }
 
   listElem.innerHTML = filteredExams.map((exam, idx) => {
@@ -395,7 +476,9 @@ function renderExamCards() {
           </span>
         </div>
         <div class="exam-choice-meta" style="color:#475569; font-weight:600;">
-          ⏱️ ${exam.durationMinutes || exam.duration} Mins • 📝 ${exam.totalQuestions} Questions • ⚖️ Negative: -0.33
+          ⏱️ ${exam.durationMinutes || exam.duration} Mins • 📝 ${exam.totalQuestions} Questions •
+          ${exam.totalMarks || exam.totalQuestions * (exam.marksPerQuestion || 1)} Marks •
+          ⚖️ Negative: -${(exam.negativeMark || (exam.marksPerQuestion || 1) / 3).toFixed(2)}
         </div>
         <p style="font-size:0.84rem; color:#64748b; margin-top:8px; line-height:1.5;">${exam.description}</p>
       </div>
@@ -432,6 +515,9 @@ function startExamSession(examId) {
   // Switch UI views
   document.getElementById("cbt-launcher").style.display = "none";
   document.getElementById("cbt-active-screen").style.display = "block";
+  const timerElem = document.getElementById("cbt-timer");
+  timerElem.textContent = examEngine.formatTime(examEngine.remainingSeconds);
+  timerElem.classList.remove("low-time");
 
   renderCurrentQuestion();
   renderQuestionPalette();
@@ -513,18 +599,24 @@ function renderCurrentQuestion() {
   const currentIdx = examEngine.currentIndex;
 
   document.getElementById("cbt-current-q-num").textContent = `Question ${currentIdx + 1} of ${examEngine.questions.length}`;
-  document.getElementById("cbt-q-category").textContent = `[${q.category}]`;
-  document.getElementById("cbt-question-text").textContent = q.question;
+  document.getElementById("cbt-q-category").textContent = `[${q.topic || q.category || "Practice"}]`;
+  const marksPerQuestion = examEngine.currentExamConfig.marksPerQuestion || 1;
+  document.getElementById("cbt-positive-marks").textContent = `+${marksPerQuestion.toFixed(2)}`;
+  document.getElementById("cbt-negative-marks").textContent = `-${(examEngine.currentExamConfig.negativeMark || marksPerQuestion / 3).toFixed(2)}`;
+  document.getElementById("cbt-question-text").innerHTML =
+    renderBilingualText(q.question, q.questionTe, "question-language-content");
 
   // Render options
   const optionsWrapper = document.getElementById("cbt-options-wrapper");
   optionsWrapper.innerHTML = q.options.map((opt, optIdx) => {
     const isSelected = state && state.selectedOption === optIdx;
+    const optionTe = q.optionsTe && q.optionsTe[optIdx];
     return `
       <div class="option-item ${isSelected ? 'selected' : ''}" onclick="selectExamOption(${optIdx})">
         <input type="radio" name="cbt_option" class="option-radio" value="${optIdx}" ${isSelected ? 'checked' : ''}>
         <label class="option-label">
-          <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${opt}
+          <strong>${String.fromCharCode(65 + optIdx)}.</strong>
+          ${renderBilingualText(opt, optionTe, "option-language-content")}
         </label>
       </div>
     `;
@@ -577,6 +669,67 @@ let currentResultsData = null;
 let activeSolutionFilter = "all";
 let activeLanguageFilter = "both";
 
+function initLanguageSelector() {
+  const savedLanguage = localStorage.getItem("appsc_amvi_question_language");
+  if (["both", "en", "te"].includes(savedLanguage)) {
+    activeLanguageFilter = savedLanguage;
+  }
+
+  document.querySelectorAll("[data-language-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      setActiveLanguage(button.getAttribute("data-language-choice"));
+    });
+  });
+  document.querySelectorAll(".filter-btn[data-lang]").forEach(button => {
+    button.addEventListener("click", () => {
+      setActiveLanguage(button.getAttribute("data-lang"));
+    });
+  });
+  syncLanguageControls();
+}
+
+function setActiveLanguage(language) {
+  if (!["both", "en", "te"].includes(language)) return;
+  activeLanguageFilter = language;
+  localStorage.setItem("appsc_amvi_question_language", language);
+  syncLanguageControls();
+  if (examEngine.currentExamConfig) renderCurrentQuestion();
+  renderFilteredSolutions();
+}
+
+function syncLanguageControls() {
+  document.querySelectorAll("[data-language-choice]").forEach(button => {
+    const isActive = button.getAttribute("data-language-choice") === activeLanguageFilter;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+  document.querySelectorAll(".filter-btn[data-lang]").forEach(button => {
+    button.classList.toggle("active", button.getAttribute("data-lang") === activeLanguageFilter);
+  });
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function renderBilingualText(english, telugu, className) {
+  const entries = [];
+  if (activeLanguageFilter === "both" || activeLanguageFilter === "en") {
+    entries.push(`<span class="language-line language-line-en" lang="en">${escapeHtml(english)}</span>`);
+  }
+  if (activeLanguageFilter === "both" || activeLanguageFilter === "te") {
+    if (!telugu) throw new Error("Missing Telugu translation for bilingual question content.");
+    entries.push(`<span class="language-line language-line-te" lang="te">${escapeHtml(telugu)}</span>`);
+  }
+  return `<span class="${className}">${entries.join("")}</span>`;
+}
+
 function displayResults(results) {
   currentResultsData = results;
 
@@ -596,8 +749,10 @@ function displayResults(results) {
   document.getElementById("res-unattempted-count").textContent = results.unattemptedCount;
   document.getElementById("res-accuracy-pct").textContent = `${results.accuracy}%`;
   document.getElementById("res-time-taken").textContent = results.timeTaken;
+  document.getElementById("res-correct-label").textContent = `Correct (+${results.marksPerQuestion.toFixed(2)})`;
+  document.getElementById("res-incorrect-label").textContent = `Incorrect (-${results.negativeMark.toFixed(2)})`;
   document.getElementById("res-penalty-text").textContent = 
-    `Gross Marks: +${results.grossPositiveScore.toFixed(2)} | Negative Penalty (-0.33): -${results.penaltyDeduction} marks`;
+    `Gross Marks: +${results.grossPositiveScore.toFixed(2)} | Negative Penalty (-${results.negativeMark.toFixed(2)} per wrong answer): -${results.penaltyDeduction} marks`;
 
   renderFilteredSolutions();
 }
@@ -612,14 +767,6 @@ function initResultsFilter() {
     });
   });
 
-  document.querySelectorAll(".filter-btn[data-lang]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn[data-lang]").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeLanguageFilter = btn.getAttribute("data-lang");
-      renderFilteredSolutions();
-    });
-  });
 }
 
 function renderFilteredSolutions() {
@@ -651,10 +798,10 @@ function renderFilteredSolutions() {
 
     if (item.isCorrect) {
       cardStatusClass = "correct";
-      statusBadgeText = "✅ Correct (+1.00)";
+      statusBadgeText = `✅ Correct (+${currentResultsData.marksPerQuestion.toFixed(2)})`;
     } else if (item.isIncorrect) {
       cardStatusClass = "incorrect";
-      statusBadgeText = "❌ Incorrect (-0.33)";
+      statusBadgeText = `❌ Incorrect (-${currentResultsData.negativeMark.toFixed(2)})`;
     }
 
     const showEnglish = activeLanguageFilter === "both" || activeLanguageFilter === "en";
@@ -664,13 +811,13 @@ function renderFilteredSolutions() {
       <div class="review-card ${cardStatusClass}">
         <div class="review-card-header">
           <div>
-            <strong style="color:var(--primary-dark); font-size:1.05rem;">Q${idx + 1} [${q.category}]</strong>
+            <strong style="color:var(--primary-dark); font-size:1.05rem;">Q${idx + 1} [${q.topic || q.category || "Practice"}]</strong>
           </div>
           <span class="q-status-badge ${cardStatusClass}">${statusBadgeText}</span>
         </div>
 
         <div style="font-size:1.02rem; font-weight:500; color:#1e293b; margin-bottom:14px; line-height:1.6;">
-          ${q.question}
+          ${renderBilingualText(q.question, q.questionTe, "question-language-content")}
         </div>
 
         <!-- Options with Answer highlights -->
@@ -688,7 +835,7 @@ function renderFilteredSolutions() {
 
             return `
               <div style="padding:10px 14px; border-radius:var(--radius-sm); font-size:0.92rem; display:flex; justify-content:space-between; align-items:center; ${optStyle}">
-                <span><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${opt}</span>
+                <span><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${renderBilingualText(opt, q.optionsTe && q.optionsTe[oIdx], "option-language-content")}</span>
                 <span>
                   ${isCorrectAnswer ? '✔️ <span style="font-size:0.75rem; text-transform:uppercase;">(Correct Answer)</span>' : ''}
                   ${isUserSelection && !isCorrectAnswer ? '❌ <span style="font-size:0.75rem; text-transform:uppercase;">(Your Answer)</span>' : ''}

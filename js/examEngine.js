@@ -109,9 +109,26 @@ class AMVIExamEngine {
     }
   }
 
+  getLastTopicDynamicQuestionIds(configId) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`appsc_amvi_last_topic_dynamic_${configId}`) || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  recordLastTopicDynamicQuestionIds(configId, qids) {
+    try {
+      localStorage.setItem(`appsc_amvi_last_topic_dynamic_${configId}`, JSON.stringify(qids));
+    } catch (e) {
+      console.warn("Could not save the last topic dynamic question set:", e);
+    }
+  }
+
   /**
    * Smart Dynamic Paper Builder
-   * Builds a paper-specific exam (150 questions by default) with intelligent
+   * Builds a paper or topic exam with intelligent
    * question selection that prioritizes:
    *   1. Questions the user previously answered WRONG (highest priority)
    *   2. Unattempted questions (fresh questions they haven't seen)
@@ -123,8 +140,34 @@ class AMVIExamEngine {
     const attemptedSet = new Set(this.getAttemptedQuestionIds());
 
     // Separate the full bank by paper
-    const p1All = QUESTION_BANK.filter(q => q.paper === 1);
-    const p2All = QUESTION_BANK.filter(q => q.paper === 2);
+    const scopedIds = config.questionIds ? new Set(config.questionIds) : null;
+    const baseScopedBank = scopedIds
+      ? QUESTION_BANK.filter(q => scopedIds.has(q.id))
+      : QUESTION_BANK;
+    let scopedBank = baseScopedBank;
+
+    if (config.isTopicDynamic) {
+      const topicHasHistory = baseScopedBank.some(q => attemptedSet.has(q.id) || wrongMap[q.id]);
+      const sampleIds = new Set(config.sampleQuestionIds || []);
+      const initialPool = topicHasHistory
+        ? baseScopedBank
+        : baseScopedBank.filter(q => !sampleIds.has(q.id));
+      const previousDynamicIds = new Set(this.getLastTopicDynamicQuestionIds(config.id));
+      let alternatePool = initialPool.filter(q =>
+        !previousDynamicIds.has(q.id) || wrongMap[q.id]
+      );
+      const needed = config.totalQuestions || 50;
+      if (alternatePool.length < needed) {
+        const expandedPool = baseScopedBank.filter(q =>
+          !previousDynamicIds.has(q.id) || wrongMap[q.id]
+        );
+        alternatePool = expandedPool.length >= needed ? expandedPool : initialPool;
+      }
+      scopedBank = alternatePool;
+    }
+
+    const p1All = scopedBank.filter(q => q.paper === 1);
+    const p2All = scopedBank.filter(q => q.paper === 2);
 
     const p1Need = config.paper === 2
       ? 0
@@ -176,6 +219,9 @@ class AMVIExamEngine {
 
     const p1Selected = pickSmart(p1All, p1Need);
     const p2Selected = pickSmart(p2All, p2Need);
+    if (config.isTopicDynamic) {
+      this.recordLastTopicDynamicQuestionIds(config.id, [...p1Selected, ...p2Selected].map(q => q.id));
+    }
 
     // Paper-I first, then Paper-II (like the real exam order)
     return [...p1Selected, ...p2Selected];
@@ -348,6 +394,9 @@ class AMVIExamEngine {
         }
       }
 
+      const marksPerQuestion = this.currentExamConfig.marksPerQuestion || 1;
+      const negativeMark = this.currentExamConfig.negativeMark || marksPerQuestion / 3;
+
       return {
         question: q,
         selectedOption: selected,
@@ -355,7 +404,7 @@ class AMVIExamEngine {
         isCorrect,
         isIncorrect,
         correctOption: q.correctAnswer,
-        marksAwarded: isCorrect ? 1.0 : (isIncorrect ? -0.33 : 0.0)
+        marksAwarded: isCorrect ? marksPerQuestion : (isIncorrect ? -negativeMark : 0.0)
       };
     });
 
@@ -371,10 +420,12 @@ class AMVIExamEngine {
     }
 
     // Score Calculation with APPSC 1/3rd penalty
-    const grossPositiveScore = correctCount * 1.0;
-    const penaltyDeduction = incorrectCount * 0.33;
+    const marksPerQuestion = this.currentExamConfig.marksPerQuestion || 1;
+    const negativeMark = this.currentExamConfig.negativeMark || marksPerQuestion / 3;
+    const grossPositiveScore = correctCount * marksPerQuestion;
+    const penaltyDeduction = incorrectCount * negativeMark;
     const netMarks = Math.max(0, parseFloat((grossPositiveScore - penaltyDeduction).toFixed(2)));
-    const maxMarks = this.questions.length * 1.0;
+    const maxMarks = this.questions.length * marksPerQuestion;
     const percentage = parseFloat(((netMarks / maxMarks) * 100).toFixed(1));
     const accuracy = (correctCount + incorrectCount) > 0
       ? parseFloat(((correctCount / (correctCount + incorrectCount)) * 100).toFixed(1))
@@ -383,6 +434,8 @@ class AMVIExamEngine {
     this.examResults = {
       examTitle: this.currentExamConfig.title,
       paper: this.currentExamConfig.paper,
+      marksPerQuestion,
+      negativeMark,
       autoSubmitted: autoSubmit,
       totalQuestions: this.questions.length,
       attemptedCount: correctCount + incorrectCount,

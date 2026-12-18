@@ -1,7 +1,7 @@
 /**
  * APPSC AMVI (Assistant Motor Vehicle Inspector) - Master Question Bank
- * Total Questions: 500
- * Structure: 10 Non-Repeating Mock Tests (50 Qs each = 500 Qs), Previous Papers & Unit Mock Tests
+ * Core-bank questions: 500
+ * Structure: 10 non-repeating 50-question mocks; topic-specific 100-question pools load separately.
  * All questions contain complete English and Telugu (తెలుగు వివరణ) explanations.
  */
 
@@ -10748,6 +10748,23 @@ const EXAM_CONFIGS = [
     ]
   }
 ];
+
+EXAM_CONFIGS.forEach(config => {
+  if (config.paper === 2) {
+    config.marksPerQuestion = 2;
+    config.negativeMark = 2 / 3;
+    config.totalMarks = config.totalQuestions * 2;
+  } else {
+    config.marksPerQuestion = config.marksPerQuestion || 1;
+    config.negativeMark = config.negativeMark || config.marksPerQuestion / 3;
+  }
+
+  if (config.id.startsWith("prev_")) {
+    config.title = config.title.replace(/Official/g, "Model");
+    config.badge = "Unverified model set";
+    config.description = `Unverified Paper-${config.paper} model set using the existing question bank. It does not reproduce an authenticated APPSC past paper.`;
+  }
+});
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { QUESTION_BANK, EXAM_CONFIGS };

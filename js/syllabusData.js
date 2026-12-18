@@ -17,33 +17,22 @@ const APPSC_AMVI_DATA = {
       },
       {
         stream: "Diploma Standard",
-        requirement: "Must hold a Diploma in Automobile Engineering (3-year or 4-year duration) awarded by the State Board of Technical Education and Training, Andhra Pradesh, or equivalent qualification."
+        requirement: "Must hold a Diploma in Automobile Engineering issued by the State Board of Technical Education and Training, Andhra Pradesh, or an equivalent qualification."
       }
     ],
     drivingLicenceCriteria: [
-      "Must possess a valid Motor Driving License authorized to drive a Heavy Transport Vehicle (HTV) / Heavy Goods/Passenger Vehicle (HGV/HPV).",
-      "Must possess at least 3 years of continuous driving experience with Heavy Transport Vehicles as prescribed in the official service rules.",
-      "Concession for Women: Female candidates possessing a Light Motor Vehicle (LMV) driving license are eligible to apply, subject to the condition that they acquire a Heavy Transport Vehicle (HTV) endorsement within 2 years of joining service."
+      "Must possess a Motor Driving License and a Heavy Transport Vehicle endorsement.",
+      "Must have at least 3 years of motor-vehicle driving experience; where candidates with 3 years' experience are unavailable, candidates with 2 years' experience may be appointed.",
+      "Women holding only a Light Motor Vehicle (LMV) driving license must acquire the Heavy Transport Vehicle endorsement within 2 years of joining service."
     ],
-    physicalStandards: {
-      men: {
-        height: "Minimum 165 cms (Relaxable to 160 cms for SC/ST and specified agency/tribal candidates)",
-        chest: "Minimum 86.3 cms on full expansion with a minimum expansion of 5.0 cms",
-        vision: "Standard vision required (Distant Vision: 6/6, Near Vision: 0.5 without glasses; No colour blindness, squint or morbid condition of eyes or lids)"
-      },
-      women: {
-        height: "Minimum 157.5 cms (Relaxable to 152.5 cms for reserved categories)",
-        chest: "Not applicable, general sound health and medical fitness",
-        vision: "Distant Vision: 6/6, Near Vision: 0.5 without glasses; standard colour perception test mandatory"
-      }
-    },
-    ageLimit: "21 to 36 years (as per latest AP State Govt norms with general age relaxations: 5 years for SC/ST/BC/EWS, up to 10 years for Ex-Servicemen/NCC instructors)",
+    physicalStandards: "Physical requirements, if any, will be specified in the detailed notification.",
+    ageLimit: "21 to 36 years as on 01/07/2026.",
     examScheme: {
       mode: "Computer Based Recruitment Test (CBRT) - Online Objective Multiple Choice",
-      totalMarks: 300,
+      totalMarks: 450,
       totalQuestions: 300,
-      totalDuration: "300 Minutes (5 Hours: 2.5 Hours per Paper)",
-      negativeMarking: "1/3rd (0.33 mark penalty for every wrong answer)",
+      totalDuration: "300 Minutes (150 minutes per paper)",
+      negativeMarking: "One-third of the marks prescribed for each question.",
       papers: [
         {
           code: "Paper-I",
@@ -55,10 +44,10 @@ const APPSC_AMVI_DATA = {
         },
         {
           code: "Paper-II",
-          subject: "Automobile Engineering / Mechanical Engineering",
+          subject: "Automobile Engineering",
           standard: "Diploma Standard",
           questions: 150,
-          marks: 150,
+          marks: 300,
           duration: "150 Minutes"
         }
       ],
@@ -66,6 +55,7 @@ const APPSC_AMVI_DATA = {
     }
   },
 
+  // The page replaces this legacy syllabus with Notification 36/2026 in officialSyllabus.js.
   syllabus: {
     paper1: {
       paperCode: "Paper-I",
@@ -290,7 +280,7 @@ const APPSC_AMVI_DATA = {
   previousPapers: [
     {
       year: "2023",
-      title: "APPSC AMVI Exam 2023 (Official CBRT)",
+      title: "APPSC AMVI 2023-style model set (not verified as official)",
       examDate: "August 2023",
       paper1MarksAvg: "92 / 150",
       paper2MarksAvg: "98 / 150",
@@ -299,7 +289,7 @@ const APPSC_AMVI_DATA = {
     },
     {
       year: "2019",
-      title: "APPSC AMVI Exam 2019 (Official CBRT)",
+      title: "APPSC AMVI 2019-style model set (not verified as official)",
       examDate: "April 2019",
       paper1MarksAvg: "88 / 150",
       paper2MarksAvg: "94 / 150",
@@ -308,7 +298,7 @@ const APPSC_AMVI_DATA = {
     },
     {
       year: "2012",
-      title: "APPSC AMVI Exam 2012 (Offline OMR Archive)",
+      title: "APPSC AMVI 2012-style model set (not verified as official)",
       examDate: "May 2012",
       paper1MarksAvg: "84 / 150",
       paper2MarksAvg: "90 / 150",

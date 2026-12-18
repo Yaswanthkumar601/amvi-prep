@@ -222,8 +222,8 @@ const AMVI_STUDY_MATERIAL = {
       ]
     },
     {
-      unitId: "p1-u10",
-      title: "Unit 10: Bifurcation of AP & Reorganisation Act, 2014",
+      unitId: "supplementary-ap-reorganisation",
+      title: "Supplementary: AP Reorganisation Act, 2014 (not a standalone topic in the supplied syllabus)",
       overview: "Provisions, sections, statutory institutions, and developmental challenges arising from the bifurcation of Andhra Pradesh.",
       keyConcepts: [
         {
@@ -341,8 +341,8 @@ const AMVI_STUDY_MATERIAL = {
       ]
     },
     {
-      unitId: "p2-u5",
-      title: "Unit 5: Motor Vehicles Act 1988, Amendments 2019 & CMVR",
+      unitId: "supplementary-mva",
+      title: "Supplementary: Motor Vehicles Act 1988 & CMVR (not listed as a Paper-II topic in the supplied syllabus)",
       overview: "Statutory provisions, driver licensing, vehicle registration, fitness inspection in Form 38, transport permits, and road safety penalties.",
       keyConcepts: [
         {

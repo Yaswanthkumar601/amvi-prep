@@ -94,6 +94,48 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.language-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.language-choice {
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.language-choice:hover,
+.language-choice.active {
+  background: #ffca28;
+  border-color: #ffca28;
+  color: #002171;
+}
+
+.language-line {
+  display: block;
+}
+
+.language-line + .language-line {
+  margin-top: 8px;
+}
+
+.language-line-te {
+  font-family: "Noto Sans Telugu", "Gautami", sans-serif;
 }
 
 .badge-tag {
@@ -191,52 +233,6 @@ body {
   color: var(--text-secondary);
   font-size: 0.95rem;
   margin-top: 4px;
-}
-
-.gift-welcome {
-  margin-bottom: 28px;
-  padding: 28px 32px;
-  border: 1px solid #f3d37a;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, #fff8df 0%, #fff 58%, #eaf3ff 100%);
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-}
-
-.gift-welcome-kicker {
-  color: #8a5a00;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.gift-welcome h2 {
-  margin-top: 4px;
-  color: var(--primary-dark);
-  font-size: clamp(1.45rem, 3vw, 2rem);
-}
-
-.gift-welcome-wish {
-  margin-top: 6px;
-  color: #475569;
-}
-
-.gift-welcome-mantra {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 16px;
-  padding: 10px 20px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.gift-welcome-mantra strong {
-  color: var(--primary);
-  font-size: 1.12rem;
 }
 
 .card {
@@ -401,6 +397,72 @@ body {
   font-weight: bold;
 }
 
+.syllabus-topic-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.syllabus-topic-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+}
+
+.syllabus-topic-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.syllabus-topic-check label {
+  cursor: pointer;
+  color: #334155;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.topic-resource-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.topic-resource-links a,
+.topic-practice-btn {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: #fff;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topic-resource-links a:hover,
+.topic-practice-btn:hover {
+  background: #eff6ff;
+}
+
+.topic-practice-btn {
+  cursor: pointer;
+}
+
+.topic-dynamic-btn {
+  color: #047857;
+}
+
 /* CBRT Simulator Styles */
 .exam-setup-card {
   text-align: center;
@@ -499,6 +561,27 @@ body {
 }
 
 @media (max-width: 980px) {
+  .top-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .language-control-row {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .syllabus-topic-row {
+    flex-direction: column;
+  }
+
+  .topic-resource-links {
+    margin-left: 26px;
+  }
+
   .cbt-container {
     grid-template-columns: 1fr;
   }

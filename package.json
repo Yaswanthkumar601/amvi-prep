@@ -5,6 +5,7 @@
   "scripts": {
     "start": "npx serve -p 8080 .",
     "serve:python": "python3 -m http.server 8080",
+    "test:topic-pools": "node tests/topicQuestionPools.test.js",
     "docker:build": "docker build -t appsc-amvi-portal:latest .",
     "docker:run": "docker run -d -p 8080:80 --name amvi-portal appsc-amvi-portal:latest",
     "docker:compose": "docker compose up -d"
