@@ -43,6 +43,7 @@
         <li><button class="nav-tab-btn" data-tab="tab-syllabus-p2">⚙️ Phase 2: Paper-II & Docs</button></li>
         <li><button class="nav-tab-btn" data-tab="tab-previous-papers">📑 Model Set Practice</button></li>
         <li><button class="nav-tab-btn" data-tab="tab-mock-exams">✍️ Write Model Exams</button></li>
+        <li><button class="nav-tab-btn" data-tab="tab-exam-history">🗂️ Exam History</button></li>
         <li><button class="nav-tab-btn" data-tab="tab-results" id="nav-btn-results" style="display:none;">📊 Results &
             Bilingual Solutions</button></li>
         <li><button class="nav-tab-btn" data-tab="tab-formulas">💡 Formulas & Supplementary MVA</button></li>
@@ -513,6 +514,7 @@
             </button>
           </div>
         </div>
+        <p id="exam-history-save-status" class="history-save-status" role="status" aria-live="polite"></p>
       </div>
 
       <!-- Solutions Filter Bar -->
@@ -543,7 +545,23 @@
     </section>
 
     <!-- ================================================================= -->
-    <!-- TAB 7: KEY FORMULAS & MVA STATUTORY RULES -->
+    <!-- TAB 7: DATE-BASED EXAM HISTORY -->
+    <!-- ================================================================= -->
+    <section id="tab-exam-history" class="tab-pane">
+      <div class="section-header">
+        <h2 class="section-title">🗂️ Exam History & Wrong-Answer Review</h2>
+        <p class="section-subtitle">Completed tests are saved by date in this browser. Your latest 25 attempts are kept; missed questions reopen with the correct answer highlighted.</p>
+      </div>
+      <div id="exam-history-list" aria-live="polite"></div>
+      <div id="exam-history-review" aria-live="polite">
+        <div class="card history-empty-state">
+          <p>Select a saved exam to review its missed questions.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 8: KEY FORMULAS & MVA STATUTORY RULES -->
     <!-- ================================================================= -->
     <section id="tab-formulas" class="tab-pane">
       <div class="section-header">

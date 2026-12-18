@@ -178,4 +178,71 @@ assert.ok(firstDynamicIds.every(id => !sampleQuestionIds.includes(id)), "the fir
 assert.equal(secondDynamicIds.length, 50);
 assert.ok(secondDynamicIds.some(id => !firstDynamicSet.has(id)), "consecutive dynamic attempts should use a different question set");
 
-console.log("PASS: 33 topic pools contain 100 bilingual questions each, with balanced coverage and distinct dynamic sets.");
+const savedQuestion = {
+  id: "history_question",
+  topic: "History",
+  question: "Which answer is correct?",
+  questionTe: "సరైన సమాధానం ఏది?",
+  options: ["A", "B", "C", "D"],
+  optionsTe: ["ఎ", "బి", "సి", "డి"],
+  correctAnswer: 2,
+  explanationEn: "Option C is correct.",
+  explanationTe: "సి సరైనది."
+};
+storage.set("appsc_amvi_exam_history", JSON.stringify([{
+  date: "2026-12-17T10:00:00.000Z",
+  examTitle: "Legacy attempt",
+  netMarks: 10
+}]));
+assert.equal(engine.saveResultToHistory({
+  examTitle: "History mock",
+  paper: 1,
+  marksPerQuestion: 1,
+  negativeMark: 1 / 3,
+  netMarks: 0.67,
+  maxMarks: 1,
+  percentage: 67,
+  accuracy: 50,
+  correctCount: 1,
+  incorrectCount: 1,
+  unattemptedCount: 0,
+  timeTaken: "00:30",
+  totalQuestions: 2,
+  detailedEvaluation: [
+    { question: savedQuestion, selectedOption: 1, isIncorrect: true },
+    { question: savedQuestion, selectedOption: 2, isIncorrect: false }
+  ]
+}), true, "valid completed attempts should be persisted");
+
+const savedHistory = JSON.parse(storage.get("appsc_amvi_exam_history"));
+assert.equal(savedHistory.length, 2, "new attempts should preserve older history entries");
+assert.equal(savedHistory[0].examTitle, "History mock");
+assert.equal(savedHistory[0].incorrectQuestions.length, 1, "history should retain only missed questions for later review");
+assert.equal(savedHistory[0].incorrectQuestions[0].questionNumber, 1);
+assert.equal(savedHistory[0].incorrectQuestions[0].selectedOption, 1);
+assert.equal(savedHistory[0].incorrectQuestions[0].question.correctAnswer, 2, "history must retain the correct answer for highlighting");
+assert.equal(savedHistory[0].incorrectQuestions[0].question.questionTe, savedQuestion.questionTe);
+assert.equal(savedHistory[1].examTitle, "Legacy attempt", "summary-only history should remain readable");
+
+const appContext = vm.createContext({
+  console,
+  window: {},
+  document: { addEventListener() {} },
+  EXAM_CONFIGS: [{ id: "history-review-test" }]
+});
+vm.runInContext(fs.readFileSync(path.join(root, "js", "app.js"), "utf8"), appContext);
+appContext.reviewItem = {
+  question: savedQuestion,
+  selectedOption: 1,
+  isAttempted: true,
+  isCorrect: false,
+  isIncorrect: true
+};
+appContext.reviewSummary = { marksPerQuestion: 1, negativeMark: 1 / 3 };
+const reviewMarkup = vm.runInContext("renderSolutionCard(reviewItem, 0, reviewSummary, 1)", appContext);
+assert.match(reviewMarkup, /background:#dcfce7; border:1\.5px solid #16a34a/, "the correct option should be highlighted green");
+assert.match(reviewMarkup, /background:#fee2e2; border:1\.5px solid #dc2626/, "the saved wrong choice should be highlighted red");
+assert.match(reviewMarkup, /Correct Answer/);
+assert.match(reviewMarkup, /Your Answer/);
+
+console.log("PASS: 33 bilingual topic pools, dynamic rotation, and date-history wrong-answer review.");

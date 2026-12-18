@@ -56,6 +56,7 @@ It is architected to run immediately in your local environment, while also comin
 
 ### 6. 📊 Exam Results & Dual-Language Explanations (English + Telugu)
 - **Automatic Scorecard:** Paper-I questions score +1; Paper-II questions score +2; each wrong answer loses one-third of that question's marks.
+- **Date-based Exam History:** The latest 25 completed attempts are saved in the current browser and grouped by date. Missed questions can be reopened later with the correct answer highlighted; history is not synced between devices.
 - **Bilingual Questions & Solutions:** A persistent header selector displays question stems and answer choices in English, Telugu, or both. Both languages are shown by default, including in score review. Telugu question text is machine-translated and bundled locally; the portal does not call a translation service at runtime. Verify technical terms against authoritative references. Every question also features a comprehensive:
   - 📘 **English Explanation** (Technical reasoning, equations, constitutional articles).
   - 📙 **తెలుగు వివరణ (Telugu Explanation)** (Natural, clear Telugu with correct terminology).

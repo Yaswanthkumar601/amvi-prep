@@ -454,7 +454,7 @@ class AMVIExamEngine {
     };
 
     // Save exam attempt to local storage
-    this.saveResultToHistory(this.examResults);
+    this.examResults.historySaved = this.saveResultToHistory(this.examResults);
 
     const event = new CustomEvent("exam-submitted", { detail: this.examResults });
     window.dispatchEvent(event);
@@ -463,9 +463,39 @@ class AMVIExamEngine {
   saveResultToHistory(results) {
     try {
       const history = JSON.parse(localStorage.getItem("appsc_amvi_exam_history") || "[]");
+      if (!Array.isArray(history)) {
+        throw new TypeError("Saved exam history must be a list.");
+      }
+
+      const incorrectQuestions = results.detailedEvaluation
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item.isIncorrect)
+        .map(({ item, index }) => {
+          const question = item.question;
+          return {
+            questionNumber: index + 1,
+            selectedOption: item.selectedOption,
+            question: {
+              id: question.id,
+              topic: question.topic || question.category || "Practice",
+              question: question.question,
+              questionTe: question.questionTe || "",
+              options: question.options.slice(),
+              optionsTe: Array.isArray(question.optionsTe) ? question.optionsTe.slice() : [],
+              correctAnswer: question.correctAnswer,
+              explanationEn: question.explanationEn || "",
+              explanationTe: question.explanationTe || ""
+            }
+          };
+        });
+
+      const date = new Date().toISOString();
       const record = {
-        date: new Date().toISOString(),
+        date,
         examTitle: results.examTitle,
+        paper: results.paper,
+        marksPerQuestion: results.marksPerQuestion,
+        negativeMark: results.negativeMark,
         netMarks: results.netMarks,
         maxMarks: results.maxMarks,
         percentage: results.percentage,
@@ -473,19 +503,28 @@ class AMVIExamEngine {
         correctCount: results.correctCount,
         incorrectCount: results.incorrectCount,
         unattemptedCount: results.unattemptedCount,
-        timeTaken: results.timeTaken
+        timeTaken: results.timeTaken,
+        totalQuestions: results.totalQuestions,
+        incorrectQuestions
       };
       history.unshift(record);
       localStorage.setItem("appsc_amvi_exam_history", JSON.stringify(history.slice(0, 25)));
+      return true;
     } catch (e) {
-      console.warn("Could not save to localStorage:", e);
+      console.error("Could not save this exam attempt to browser history:", e);
+      return false;
     }
   }
 
   getHistory() {
     try {
-      return JSON.parse(localStorage.getItem("appsc_amvi_exam_history") || "[]");
+      const history = JSON.parse(localStorage.getItem("appsc_amvi_exam_history") || "[]");
+      if (!Array.isArray(history)) {
+        throw new TypeError("Saved exam history must be a list.");
+      }
+      return history;
     } catch (e) {
+      console.error("Could not read exam history from this browser:", e);
       return [];
     }
   }

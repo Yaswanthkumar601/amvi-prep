@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initCbtControls();
   initLanguageSelector();
   initResultsFilter();
+  initExamHistory();
 });
 
 // =========================================================================
@@ -668,6 +669,7 @@ window.jumpToExamQuestion = function(idx) {
 let currentResultsData = null;
 let activeSolutionFilter = "all";
 let activeLanguageFilter = "both";
+let activeHistoryRecord = null;
 
 function initLanguageSelector() {
   const savedLanguage = localStorage.getItem("appsc_amvi_question_language");
@@ -695,6 +697,7 @@ function setActiveLanguage(language) {
   syncLanguageControls();
   if (examEngine.currentExamConfig) renderCurrentQuestion();
   renderFilteredSolutions();
+  if (activeHistoryRecord) renderHistoryReview(activeHistoryRecord);
 }
 
 function syncLanguageControls() {
@@ -754,6 +757,15 @@ function displayResults(results) {
   document.getElementById("res-penalty-text").textContent = 
     `Gross Marks: +${results.grossPositiveScore.toFixed(2)} | Negative Penalty (-${results.negativeMark.toFixed(2)} per wrong answer): -${results.penaltyDeduction} marks`;
 
+  const historySaveStatus = document.getElementById("exam-history-save-status");
+  if (historySaveStatus) {
+    historySaveStatus.textContent = results.historySaved
+      ? "This attempt has been saved in Exam History on this browser."
+      : "This attempt could not be saved to browser history. Check browser storage and try again.";
+    historySaveStatus.classList.toggle("error", !results.historySaved);
+  }
+
+  renderExamHistory();
   renderFilteredSolutions();
 }
 
@@ -791,86 +803,256 @@ function renderFilteredSolutions() {
     return;
   }
 
-  container.innerHTML = filtered.map((item, idx) => {
-    const q = item.question;
-    let cardStatusClass = "unattempted";
-    let statusBadgeText = "⚪ Not Attempted";
+  container.innerHTML = filtered.map((item, idx) => renderSolutionCard(item, idx, currentResultsData)).join("");
+}
 
-    if (item.isCorrect) {
-      cardStatusClass = "correct";
-      statusBadgeText = `✅ Correct (+${currentResultsData.marksPerQuestion.toFixed(2)})`;
-    } else if (item.isIncorrect) {
-      cardStatusClass = "incorrect";
-      statusBadgeText = `❌ Incorrect (-${currentResultsData.negativeMark.toFixed(2)})`;
+function renderSolutionCard(item, idx, results, questionNumber) {
+  const q = item.question;
+  let cardStatusClass = "unattempted";
+  let statusBadgeText = "⚪ Not Attempted";
+
+  if (item.isCorrect) {
+    cardStatusClass = "correct";
+    statusBadgeText = `✅ Correct (+${results.marksPerQuestion.toFixed(2)})`;
+  } else if (item.isIncorrect) {
+    cardStatusClass = "incorrect";
+    statusBadgeText = `❌ Incorrect (-${results.negativeMark.toFixed(2)})`;
+  }
+
+  const showEnglish = activeLanguageFilter === "both" || activeLanguageFilter === "en";
+  const showTelugu = activeLanguageFilter === "both" || activeLanguageFilter === "te";
+
+  return `
+    <div class="review-card ${cardStatusClass}">
+      <div class="review-card-header">
+        <div>
+          <strong style="color:var(--primary-dark); font-size:1.05rem;">Q${questionNumber || idx + 1} [${escapeHtml(q.topic || q.category || "Practice")}]</strong>
+        </div>
+        <span class="q-status-badge ${cardStatusClass}">${statusBadgeText}</span>
+      </div>
+
+      <div style="font-size:1.02rem; font-weight:500; color:#1e293b; margin-bottom:14px; line-height:1.6;">
+        ${renderBilingualText(q.question, q.questionTe, "question-language-content")}
+      </div>
+
+      <!-- Options with Answer highlights -->
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        ${q.options.map((opt, oIdx) => {
+          const isCorrectAnswer = oIdx === q.correctAnswer;
+          const isUserSelection = oIdx === item.selectedOption;
+          let optStyle = "background:#f8fafc; border:1px solid #e2e8f0; color:#334155;";
+
+          if (isCorrectAnswer) {
+            optStyle = "background:#dcfce7; border:1.5px solid #16a34a; font-weight:600; color:#14532d;";
+          } else if (isUserSelection && !isCorrectAnswer) {
+            optStyle = "background:#fee2e2; border:1.5px solid #dc2626; color:#7f1d1d;";
+          }
+
+          return `
+            <div style="padding:10px 14px; border-radius:var(--radius-sm); font-size:0.92rem; display:flex; justify-content:space-between; align-items:center; ${optStyle}">
+              <span><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${renderBilingualText(opt, q.optionsTe && q.optionsTe[oIdx], "option-language-content")}</span>
+              <span>
+                ${isCorrectAnswer ? '✔️ <span style="font-size:0.75rem; text-transform:uppercase;">(Correct Answer)</span>' : ''}
+                ${isUserSelection && !isCorrectAnswer ? '❌ <span style="font-size:0.75rem; text-transform:uppercase;">(Your Answer)</span>' : ''}
+                ${isUserSelection && isCorrectAnswer ? ' ⭐ <span style="font-size:0.75rem; text-transform:uppercase;">(Your Choice)</span>' : ''}
+              </span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Bilingual Explanations -->
+      <div class="explanation-box">
+        ${showEnglish ? `
+          <div>
+            <div class="explanation-title">
+              📘 English Explanation:
+            </div>
+            <div class="explanation-text-en">
+              ${escapeHtml(q.explanationEn || "")}
+            </div>
+          </div>
+        ` : ''}
+
+        ${showTelugu ? `
+          <div class="${showEnglish ? 'explanation-box-te' : ''}">
+            <div class="explanation-title-te">
+              📙 తెలుగు వివరణ (Telugu Explanation):
+            </div>
+            <div class="explanation-text-te">
+              ${escapeHtml(q.explanationTe || "")}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function initExamHistory() {
+  const historyList = document.getElementById("exam-history-list");
+  if (!historyList) return;
+
+  historyList.addEventListener("click", event => {
+    const button = event.target.closest("[data-history-index]");
+    if (!button) return;
+
+    const history = examEngine.getHistory();
+    const index = Number(button.getAttribute("data-history-index"));
+    if (!Number.isInteger(index) || index < 0 || index >= history.length) {
+      console.error("Could not open the selected exam history entry.");
+      renderExamHistory();
+      return;
     }
 
-    const showEnglish = activeLanguageFilter === "both" || activeLanguageFilter === "en";
-    const showTelugu = activeLanguageFilter === "both" || activeLanguageFilter === "te";
+    renderHistoryReview(history[index]);
+  });
 
-    return `
-      <div class="review-card ${cardStatusClass}">
-        <div class="review-card-header">
-          <div>
-            <strong style="color:var(--primary-dark); font-size:1.05rem;">Q${idx + 1} [${q.topic || q.category || "Practice"}]</strong>
-          </div>
-          <span class="q-status-badge ${cardStatusClass}">${statusBadgeText}</span>
-        </div>
+  renderExamHistory();
+}
 
-        <div style="font-size:1.02rem; font-weight:500; color:#1e293b; margin-bottom:14px; line-height:1.6;">
-          ${renderBilingualText(q.question, q.questionTe, "question-language-content")}
-        </div>
+function getExamHistoryDateInfo(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return { key: "unknown", label: "Date unavailable", time: "" };
+  }
 
-        <!-- Options with Answer highlights -->
-        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
-          ${q.options.map((opt, oIdx) => {
-            const isCorrectAnswer = oIdx === q.correctAnswer;
-            const isUserSelection = oIdx === item.selectedOption;
-            let optStyle = "background:#f8fafc; border:1px solid #e2e8f0; color:#334155;";
+  const key = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
 
-            if (isCorrectAnswer) {
-              optStyle = "background:#dcfce7; border:1.5px solid #16a34a; font-weight:600; color:#14532d;";
-            } else if (isUserSelection && !isCorrectAnswer) {
-              optStyle = "background:#fee2e2; border:1.5px solid #dc2626; color:#7f1d1d;";
-            }
+  return {
+    key,
+    label: date.toLocaleDateString(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    }),
+    time: date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+  };
+}
 
-            return `
-              <div style="padding:10px 14px; border-radius:var(--radius-sm); font-size:0.92rem; display:flex; justify-content:space-between; align-items:center; ${optStyle}">
-                <span><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${renderBilingualText(opt, q.optionsTe && q.optionsTe[oIdx], "option-language-content")}</span>
-                <span>
-                  ${isCorrectAnswer ? '✔️ <span style="font-size:0.75rem; text-transform:uppercase;">(Correct Answer)</span>' : ''}
-                  ${isUserSelection && !isCorrectAnswer ? '❌ <span style="font-size:0.75rem; text-transform:uppercase;">(Your Answer)</span>' : ''}
-                  ${isUserSelection && isCorrectAnswer ? ' ⭐ <span style="font-size:0.75rem; text-transform:uppercase;">(Your Choice)</span>' : ''}
-                </span>
-              </div>
-            `;
-          }).join("")}
-        </div>
+function formatHistoryNumber(value, fractionDigits = 1) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(fractionDigits) : "—";
+}
 
-        <!-- Bilingual Explanations -->
-        <div class="explanation-box">
-          ${showEnglish ? `
-            <div>
-              <div class="explanation-title">
-                📘 English Explanation:
-              </div>
-              <div class="explanation-text-en">
-                ${q.explanationEn}
-              </div>
-            </div>
-          ` : ''}
+function renderExamHistory() {
+  const historyList = document.getElementById("exam-history-list");
+  if (!historyList) return;
 
-          ${showTelugu ? `
-            <div class="${showEnglish ? 'explanation-box-te' : ''}">
-              <div class="explanation-title-te">
-                📙 తెలుగు వివరణ (Telugu Explanation):
-              </div>
-              <div class="explanation-text-te">
-                ${q.explanationTe}
-              </div>
-            </div>
-          ` : ''}
-        </div>
+  const history = examEngine.getHistory();
+  if (history.length === 0) {
+    historyList.innerHTML = `
+      <div class="card history-empty-state">
+        <h3 class="card-title">No saved exams yet</h3>
+        <p>Completed tests will appear here, grouped by date, with missed questions ready for review.</p>
       </div>
     `;
-  }).join("");
+    const review = document.getElementById("exam-history-review");
+    if (review) {
+      review.innerHTML = `
+        <div class="card history-empty-state">
+          <p>Submit a practice exam to start your dated review history.</p>
+        </div>
+      `;
+    }
+    activeHistoryRecord = null;
+    return;
+  }
+
+  const groups = new Map();
+  history.forEach((record, index) => {
+    const dateInfo = getExamHistoryDateInfo(record.date);
+    if (!groups.has(dateInfo.key)) {
+      groups.set(dateInfo.key, { label: dateInfo.label, attempts: [] });
+    }
+    groups.get(dateInfo.key).attempts.push({ record, index, time: dateInfo.time });
+  });
+
+  historyList.innerHTML = Array.from(groups.values()).map(group => `
+    <section class="card history-date-group">
+      <h3 class="card-title">📅 ${escapeHtml(group.label)}</h3>
+      <div class="history-attempt-list">
+        ${group.attempts.map(({ record, index, time }) => {
+          const reviewLabel = Array.isArray(record.incorrectQuestions)
+            ? (record.incorrectQuestions.length === 0
+              ? "No missed questions"
+              : `Review ${record.incorrectQuestions.length} missed question${record.incorrectQuestions.length === 1 ? "" : "s"}`)
+            : "Question review unavailable for this older attempt";
+          return `
+            <button type="button" class="history-attempt" data-history-index="${index}">
+              <span class="history-attempt-main">
+                <strong>${escapeHtml(record.examTitle || "Practice exam")}</strong>
+                <span>${escapeHtml(time)}</span>
+              </span>
+              <span class="history-attempt-stats">
+                <span>Score ${formatHistoryNumber(record.netMarks, 2)} / ${formatHistoryNumber(record.maxMarks, 2)}</span>
+                <span>${escapeHtml(record.correctCount)} correct · ${escapeHtml(record.incorrectCount)} wrong</span>
+                <span class="history-review-count">${escapeHtml(reviewLabel)}</span>
+              </span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </section>
+  `).join("");
+}
+
+function renderHistoryReview(record) {
+  const review = document.getElementById("exam-history-review");
+  if (!review) return;
+
+  activeHistoryRecord = record;
+  const dateInfo = getExamHistoryDateInfo(record.date);
+  const incorrectQuestions = Array.isArray(record.incorrectQuestions) ? record.incorrectQuestions : null;
+  let reviewContent = "";
+
+  if (!incorrectQuestions) {
+    reviewContent = `
+      <div class="history-legacy-note">
+        This attempt was saved before question-level history was available, so its missed answers cannot be reopened.
+      </div>
+    `;
+  } else if (incorrectQuestions.length === 0) {
+    reviewContent = `
+      <div class="history-success-note">
+        No missed questions in this attempt. Great work!
+      </div>
+    `;
+  } else {
+    const validQuestions = incorrectQuestions.filter(item =>
+      item && item.question && Array.isArray(item.question.options)
+      && Number.isInteger(item.question.correctAnswer)
+      && Number.isInteger(item.selectedOption)
+    );
+    if (validQuestions.length !== incorrectQuestions.length) {
+      console.warn("Some saved exam review questions were malformed and could not be displayed.");
+    }
+    reviewContent = validQuestions.length > 0
+      ? validQuestions.map((item, index) => renderSolutionCard({
+        question: item.question,
+        selectedOption: item.selectedOption,
+        isAttempted: true,
+        isCorrect: false,
+        isIncorrect: true
+      }, index, record, item.questionNumber)).join("")
+      : `<div class="history-legacy-note">Question review data is incomplete for this attempt.</div>`;
+  }
+
+  review.innerHTML = `
+    <div class="card history-review-summary">
+      <h3 class="card-title">Review: ${escapeHtml(record.examTitle || "Practice exam")}</h3>
+      <p>${escapeHtml(dateInfo.label)}${dateInfo.time ? ` · ${escapeHtml(dateInfo.time)}` : ""}</p>
+      <p>Score: ${formatHistoryNumber(record.netMarks, 2)} / ${formatHistoryNumber(record.maxMarks, 2)} ·
+        ${escapeHtml(record.correctCount)} correct · ${escapeHtml(record.incorrectCount)} wrong</p>
+      ${incorrectQuestions && incorrectQuestions.length > 0
+        ? `<p class="history-correct-answer-note">Correct answers are highlighted in green; your wrong choice is highlighted in red.</p>`
+        : ""}
+    </div>
+    ${reviewContent}
+  `;
 }
