@@ -28,13 +28,14 @@ It is architected to run immediately in your local environment, while also comin
 
 ### 2. 📚 Paper-I Syllabus (General Studies & Mental Ability)
 - Mirrors the notification's 10 syllabus areas: current events; science/technology/IT; history; geography; polity/governance; economy/planning; sustainable development/environment; disaster management and Remote Sensing/GIS; reasoning; data analysis/statistics.
-- **Interactive checklist:** Progress is saved locally in the browser. Each official area includes a video search and sample/dynamic topic quizzes. Search links return YouTube results; they are not individually vetted videos.
-- Each Paper-I topic has a 100-question bank: a fixed 50-question sample and a 50-question dynamic test drawn from the remaining bank, with missed questions prioritized for review.
+- **Interactive checklist:** Progress is saved locally in the browser. Each official area includes a video search, Simple, Medium, In-depth, Previous Model, and Model-style tests. Search links return YouTube results; they are not individually vetted videos.
+- Each Paper-I topic has 100 core questions plus related questions from the repository's year-style model sets. Simple uses the fixed core sample; Medium includes matching model-set questions and fills from the topic bank; In-depth rotates across the expanded bank; Previous Model contains only questions matched from the model sets; Model-style contains new, original topic-focused practice inspired by the repository's patterns. Model sets are not verified APPSC past papers, and difficulty labels are not independently validated.
+- Model-style includes one new analogue per matched question (474 across 32 topics) and 10 general Paper-II questions for the one topic with no model-set match. These are original practice questions, not claims about past-paper content.
 
 ### 3. ⚙️ Paper-II Syllabus (Automobile Engineering)
 - Mirrors the notification's 23 listed topics, from thermodynamics and engine systems to emissions, tyres, materials, and instrumentation.
 - Motor Vehicles Act notes remain supplementary; the supplied brief does not list them as Paper-II syllabus topics.
-- Each Paper-II topic has a 100-question bank: a fixed 50-question sample and a 50-question dynamic test drawn from the remaining bank, with missed questions prioritized for review.
+- Each Paper-II topic uses the same core bank and five test modes as Paper-I. The number of Previous Model matches varies by topic; their presence does not verify that they appeared in an official AMVI paper. Model-style questions are original practice, not verified historical questions.
 
 ### 4. 📑 Model Sets
 - The 2023-, 2019-, and 2012-style sets are practice material and are **not verified official APPSC papers**. Topic-wise weightages are not specified in the supplied brief notification.

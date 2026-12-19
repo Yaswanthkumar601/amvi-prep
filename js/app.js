@@ -17,6 +17,19 @@ document.addEventListener("DOMContentLoaded", () => {
   initExamHistory();
 });
 
+const MODEL_SET_PATTERN_YEARS = new Map();
+EXAM_CONFIGS.forEach(config => {
+  const yearMatch = /^prev_(\d{4})_/.exec(config.id);
+  if (!yearMatch || !Array.isArray(config.questionIds)) return;
+
+  config.questionIds.forEach(questionId => {
+    const years = MODEL_SET_PATTERN_YEARS.get(questionId) || [];
+    if (!years.includes(yearMatch[1])) {
+      MODEL_SET_PATTERN_YEARS.set(questionId, [...years, yearMatch[1]]);
+    }
+  });
+});
+
 // =========================================================================
 // 1. TAB ROUTING & NAVIGATION
 // =========================================================================
@@ -177,6 +190,7 @@ function createUnitHtml(unit, paperPrefix) {
     const paperNumber = paperPrefix === "p1" ? 1 : 2;
     const examIds = registerTopicPractice(unit, t, idx, paperNumber);
     const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topicTitle} APPSC AMVI`)}`;
+    const modelPatternCount = examIds.modelPatternCount;
     return `
       <li class="syllabus-topic-row">
         <div class="syllabus-topic-check">
@@ -185,8 +199,13 @@ function createUnitHtml(unit, paperPrefix) {
         </div>
         <div class="topic-resource-links">
           <a href="${videoUrl}" target="_blank" rel="noopener noreferrer">▶ Video search</a>
-          <button type="button" class="topic-practice-btn" onclick="launchExamDirect('${examIds.sample}')">Sample (50 Qs)</button>
-          <button type="button" class="topic-practice-btn topic-dynamic-btn" onclick="launchExamDirect('${examIds.dynamic}')">Dynamic (50 Qs)</button>
+          <button type="button" class="topic-practice-btn" onclick="launchExamDirect('${examIds.simple}')">Simple (50 Qs)</button>
+          <button type="button" class="topic-practice-btn topic-medium-btn" onclick="launchExamDirect('${examIds.medium}')">Medium (50 Qs)</button>
+          <button type="button" class="topic-practice-btn topic-dynamic-btn" onclick="launchExamDirect('${examIds.depth}')">In-depth (50 Qs)</button>
+          ${examIds.previous
+            ? `<button type="button" class="topic-practice-btn topic-previous-model-btn" onclick="launchExamDirect('${examIds.previous}')">Previous Model (${modelPatternCount} Qs)</button>`
+            : `<button type="button" class="topic-practice-btn topic-previous-model-btn" disabled title="No matching questions in the repository's model sets">Previous Model (0 Qs)</button>`}
+          <button type="button" class="topic-practice-btn topic-model-style-btn" onclick="launchExamDirect('${examIds.modelStyle}')">Model-style (${examIds.modelStyleCount} Qs)</button>
         </div>
       </li>
     `;
@@ -266,15 +285,22 @@ function registerTopicPractice(unit, topic, topicIndex, paper) {
   const topicTitle = typeof topic === "string" ? topic : topic.title;
   const poolKey = `${unit.id}-t${topicIndex}`;
   const baseId = `topic_${unit.id.replace(/-/g, "_")}_${topicIndex}`;
-  const sampleId = `${baseId}_sample`;
-  const dynamicId = `${baseId}_dynamic`;
+  const simpleId = `${baseId}_simple`;
+  const mediumId = `${baseId}_medium`;
+  const depthId = `${baseId}_depth`;
+  const previousModelId = `${baseId}_previous_model`;
   const marksPerQuestion = paper === 2 ? 2 : 1;
   const questionIdPrefix = `${baseId}_q`;
   const authoredPool = globalThis.AMVI_TOPIC_QUESTION_POOLS &&
     globalThis.AMVI_TOPIC_QUESTION_POOLS[poolKey];
+  const modelStylePool = globalThis.AMVI_MODEL_STYLE_QUESTION_POOLS &&
+    globalThis.AMVI_MODEL_STYLE_QUESTION_POOLS[poolKey];
 
   if (!Array.isArray(authoredPool) || authoredPool.length !== 100) {
     throw new Error(`Expected exactly 100 authored questions for ${poolKey}.`);
+  }
+  if (!Array.isArray(modelStylePool) || modelStylePool.length === 0) {
+    throw new Error(`Expected model-style questions for ${poolKey}.`);
   }
 
   let topicQuestions = QUESTION_BANK.filter(q => q.topicPoolKey === poolKey);
@@ -303,47 +329,179 @@ function registerTopicPractice(unit, topic, topicIndex, paper) {
     throw new Error(`Expected 100 loaded questions for ${poolKey}; found ${topicQuestions.length}.`);
   }
 
+  let modelStyleQuestions = QUESTION_BANK.filter(question =>
+    question.modelStyleTopicPoolKey === poolKey
+  );
+  if (modelStyleQuestions.length === 0) {
+    modelStyleQuestions = modelStylePool.map((question, index) => {
+      if (
+        !question ||
+        typeof question.question !== "string" ||
+        !question.question.trim() ||
+        typeof question.questionTe !== "string" ||
+        !/[\u0c00-\u0c7f]/.test(question.questionTe) ||
+        !Array.isArray(question.options) ||
+        question.options.length !== 4 ||
+        question.options.some(option => typeof option !== "string" || !option.trim()) ||
+        new Set(question.options).size !== question.options.length ||
+        !Array.isArray(question.optionsTe) ||
+        question.optionsTe.length !== question.options.length ||
+        question.optionsTe.some(option => typeof option !== "string" || !option.trim()) ||
+        !Number.isInteger(question.correctAnswer) ||
+        question.correctAnswer < 0 ||
+        question.correctAnswer >= question.options.length ||
+        typeof question.explanationEn !== "string" ||
+        !question.explanationEn.trim() ||
+        typeof question.explanationTe !== "string" ||
+        !/[\u0c00-\u0c7f]/.test(question.explanationTe) ||
+        typeof question.coverage !== "string" ||
+        !question.coverage.trim()
+      ) {
+        throw new Error(`Invalid bilingual model-style question ${index + 1} for ${poolKey}.`);
+      }
+      return {
+        ...question,
+        id: `${baseId}_ms_q${String(index + 1).padStart(3, "0")}`,
+        paper,
+        unit: unit.id.replace(/-/g, "_"),
+        topic: topicTitle,
+        modelStyleTopicPoolKey: poolKey,
+        isModelStyleQuestion: true
+      };
+    });
+    QUESTION_BANK.push(...modelStyleQuestions);
+  } else if (modelStyleQuestions.length !== modelStylePool.length) {
+    throw new Error(`Expected ${modelStylePool.length} model-style questions for ${poolKey}; found ${modelStyleQuestions.length}.`);
+  }
+
   const questionIds = topicQuestions.map(q => q.id);
-  const sampleQuestionIds = questionIds.slice(0, 50);
-
-  if (!EXAM_CONFIGS.some(config => config.id === sampleId)) {
-    EXAM_CONFIGS.push({
-      id: sampleId,
-      title: `Sample: ${topicTitle}`,
-      badge: "Topic sample (50 Qs)",
-      paper,
-      standard: paper === 1 ? "Degree Standard" : "Diploma Standard",
-      durationMinutes: 50,
-      totalQuestions: 50,
-      totalMarks: 50 * marksPerQuestion,
-      marksPerQuestion,
-      negativeMark: marksPerQuestion / 3,
-      description: "Fixed 50-question sample covering this syllabus topic. The topic has a 100-question bank.",
-      questionIds: sampleQuestionIds
+  const modelPatternQuestions = getTopicModelPatternQuestions(unit.id, topic, paper)
+    .filter(question => !questionIds.includes(question.id));
+  const modelPatternQuestionIds = modelPatternQuestions.map(question => question.id);
+  const modelStyleQuestionIds = modelStyleQuestions.map(question => question.id);
+  const expandedQuestionIds = [...questionIds, ...modelPatternQuestionIds, ...modelStyleQuestionIds];
+  const mediumQuestionIds = Array.from(new Set([
+    ...modelPatternQuestionIds,
+    ...questionIds.slice(50)
+  ])).slice(0, 50);
+  const testModes = [
+    {
+      id: simpleId,
+      label: "Simple",
+      questionIds: questionIds.slice(0, 50),
+      description: "Fixed first half of the existing 100-question topic bank."
+    },
+    {
+      id: mediumId,
+      label: "Medium",
+      questionIds: mediumQuestionIds,
+      description: "Related questions from the repository's year-style model sets, filled with questions from the topic bank."
+    },
+    {
+      id: depthId,
+      label: "In-depth",
+      questionIds: expandedQuestionIds,
+      description: "A rotating 50-question selection from the topic bank and matching year-style model-set questions.",
+      isDynamic: true
+    }
+  ];
+  if (modelPatternQuestionIds.length > 0) {
+    testModes.push({
+      id: previousModelId,
+      label: "Previous Model",
+      questionIds: modelPatternQuestionIds,
+      totalQuestions: modelPatternQuestionIds.length,
+      durationMinutes: modelPatternQuestionIds.length,
+      description: "Only questions matched to the repository's year-style model sets. These sets are unverified and are not authenticated APPSC AMVI past papers."
     });
   }
+  testModes.push({
+    id: `${baseId}_model_style`,
+    label: "Model-style",
+    questionIds: modelStyleQuestionIds,
+    totalQuestions: modelStyleQuestionIds.length,
+    durationMinutes: modelStyleQuestionIds.length,
+    description: "Original topic-focused practice questions inspired by repository question patterns; not questions verified against historical APPSC papers."
+  });
 
-  if (!EXAM_CONFIGS.some(config => config.id === dynamicId)) {
+  testModes.forEach(mode => {
+    if (EXAM_CONFIGS.some(config => config.id === mode.id)) {
+      return;
+    }
+    const totalQuestions = mode.totalQuestions || 50;
     EXAM_CONFIGS.push({
-      id: dynamicId,
-      title: `Dynamic: ${topicTitle}`,
-      badge: "Dynamic topic practice (50 Qs)",
+      id: mode.id,
+      title: `${mode.label}: ${topicTitle}`,
+      badge: `${mode.label} topic test (${totalQuestions} Qs)`,
       paper,
+      topicTitle,
       standard: paper === 1 ? "Degree Standard" : "Diploma Standard",
-      durationMinutes: 50,
-      totalQuestions: 50,
-      totalMarks: 50 * marksPerQuestion,
+      durationMinutes: mode.durationMinutes || 50,
+      totalQuestions,
+      totalMarks: totalQuestions * marksPerQuestion,
       marksPerQuestion,
       negativeMark: marksPerQuestion / 3,
-      description: "Randomized 50-question test from the 100-question topic bank. It starts with questions outside the sample set and changes the set on later attempts; missed questions may return for review.",
-      questionIds,
-      sampleQuestionIds,
-      isTopicDynamic: true,
-      isDynamicUnattempted: true
+      description: mode.description,
+      questionIds: mode.questionIds,
+      isTopicDynamic: Boolean(mode.isDynamic),
+      isDynamicUnattempted: Boolean(mode.isDynamic)
     });
+  });
+
+  return {
+    simple: simpleId,
+    medium: mediumId,
+    depth: depthId,
+    previous: modelPatternQuestionIds.length > 0 ? previousModelId : null,
+    modelPatternCount: modelPatternQuestions.length,
+    modelStyle: `${baseId}_model_style`,
+    modelStyleCount: modelStyleQuestionIds.length
+  };
+}
+
+function getTopicModelPatternQuestions(unitId, topic, paper) {
+  const paperKey = paper === 1 ? "paper1" : "paper2";
+  const syllabusUnit = APPSC_AMVI_DATA.syllabus[paperKey].units.find(unit => unit.id === unitId);
+  if (!syllabusUnit) {
+    throw new Error(`Could not find official syllabus unit ${unitId}.`);
   }
 
-  return { sample: sampleId, dynamic: dynamicId };
+  const allowedTopics = new Set(syllabusUnit.practiceTopics || []);
+  const matchTerms = typeof topic === "string" ? [] : (topic.match || []);
+  if (allowedTopics.size === 0 || matchTerms.length === 0) return [];
+
+  const normalizedTerms = matchTerms.map(term => term.toLowerCase());
+  return QUESTION_BANK.filter(question => {
+    if (
+      question.paper !== paper ||
+      !MODEL_SET_PATTERN_YEARS.has(question.id) ||
+      !allowedTopics.has(question.topic)
+    ) {
+      return false;
+    }
+
+    const searchableText = [
+      question.question,
+      question.explanationEn,
+      ...(question.options || [])
+    ].join(" ").toLowerCase();
+    return normalizedTerms.some(term => searchableText.includes(term));
+  });
+}
+
+function renderModelPatternNote(question) {
+  if (question && question.isModelStyleQuestion) {
+    const english = "Original model-style practice question; not verified as content from an official historical APPSC paper.";
+    const telugu = "కొత్త మోడల్-శైలి అభ్యాస ప్రశ్న; అధికారిక APPSC పాత ప్రశ్నాపత్రం నుండి తీసుకున్నదిగా ధృవీకరించబడలేదు.";
+    return `<div class="model-style-note">${renderBilingualText(english, telugu, "model-style-language-content")}</div>`;
+  }
+  const years = question && MODEL_SET_PATTERN_YEARS.get(question.id);
+  if (!years || years.length === 0) return "";
+
+  const yearLabel = years.map(year => `${year}-style`).join(", ");
+  const english = `Model-set pattern: included in the repository's ${yearLabel} practice set(s); not verified as official AMVI past-paper content.`;
+  const telugu = `మోడల్ సెట్ నమూనా: ${yearLabel} ప్రాక్టీస్ సెట్లలో చేర్చబడింది; ఇది అధికారిక AMVI పాత ప్రశ్న అని ధృవీకరించబడలేదు.`;
+  return `<div class="model-pattern-note">${renderBilingualText(english, telugu, "model-pattern-language-content")}</div>`;
 }
 
 function saveTopicState(topicId, isChecked) {
@@ -598,14 +756,16 @@ function renderCurrentQuestion() {
 
   const state = examEngine.getCurrentState();
   const currentIdx = examEngine.currentIndex;
+  const displayTopic = examEngine.currentExamConfig.topicTitle || q.topic || q.category || "Practice";
 
   document.getElementById("cbt-current-q-num").textContent = `Question ${currentIdx + 1} of ${examEngine.questions.length}`;
-  document.getElementById("cbt-q-category").textContent = `[${q.topic || q.category || "Practice"}]`;
+  document.getElementById("cbt-q-category").textContent = `[${displayTopic}]`;
   const marksPerQuestion = examEngine.currentExamConfig.marksPerQuestion || 1;
   document.getElementById("cbt-positive-marks").textContent = `+${marksPerQuestion.toFixed(2)}`;
   document.getElementById("cbt-negative-marks").textContent = `-${(examEngine.currentExamConfig.negativeMark || marksPerQuestion / 3).toFixed(2)}`;
   document.getElementById("cbt-question-text").innerHTML =
     renderBilingualText(q.question, q.questionTe, "question-language-content");
+  document.getElementById("cbt-question-text").innerHTML += renderModelPatternNote(q);
 
   // Render options
   const optionsWrapper = document.getElementById("cbt-options-wrapper");
@@ -834,6 +994,7 @@ function renderSolutionCard(item, idx, results, questionNumber) {
       <div style="font-size:1.02rem; font-weight:500; color:#1e293b; margin-bottom:14px; line-height:1.6;">
         ${renderBilingualText(q.question, q.questionTe, "question-language-content")}
       </div>
+      ${renderModelPatternNote(q)}
 
       <!-- Options with Answer highlights -->
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">

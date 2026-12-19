@@ -463,6 +463,44 @@ body {
   color: #047857;
 }
 
+.topic-medium-btn {
+  color: #7c3aed;
+}
+
+.topic-previous-model-btn {
+  color: #b45309;
+}
+
+.topic-model-style-btn {
+  color: #047857;
+}
+
+.topic-practice-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.model-style-note {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #059669;
+  border-radius: 4px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.82rem;
+}
+
+.model-pattern-note {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border-left: 3px solid #d97706;
+  border-radius: 4px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 /* CBRT Simulator Styles */
 .exam-setup-card {
   text-align: center;
